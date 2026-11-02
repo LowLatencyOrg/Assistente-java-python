@@ -1,0 +1,9 @@
+services:
+  python:
+      build:
+        context: ./ETL-lowlatency
+        dockerfile: Dockerfile
+      container_name: lowlatency-python
+      restart: unless-stopped
+      networks:
+        - lowlatency-net
