@@ -1,3 +1,6 @@
+#!/bin/bash
+
+BASE_DIR="$HOME/low-latency"
 echo "Iniciando configuração do ambiente"
 
 echo "Atualizando pacotes..."
@@ -29,8 +32,8 @@ if ! sudo docker network inspect lowlatency-net >/dev/null 2>&1; then
     sudo docker network create lowlatency-net
 fi
 
-mkdir -p "$HOME/low-latency"
-cd "$HOME/low-latency"
+mkdir -p "$BASE_DIR"
+cd "$BASE_DIR"
 
 echo "Iniciando isntalação do Java"
 
@@ -43,7 +46,7 @@ else
     git clone "https://github.com/LowLatencyOrg/captura-rede-java.git"
 fi
 
-cd "$HOME/low-latency/captura-rede-java"          
+cd "$BASE_DIR/captura-rede-java"          
 echo "Criando o Dockerfile..."
 
 cat > Dockerfile <<'EOF'
@@ -56,18 +59,20 @@ EOF
 echo "Construindo a imagem Docker..."
 
 echo "Criando e iniciando o container..."
+cd "$HOME/Assistente-java-python" || exit 1
+sudo env BASE_DIR="$BASE_DIR" docker compose \
+    -f dockerCompose-java.yaml \
+    up -d --build
 
-if [ $? -eq 0 ]; then
-    echo "Client executado com sucesso!"
-else
-    echo "Erro ao executar o client."
+if [ $? -ne 0 ]; then
+    echo "Erro ao iniciar a API."
     exit 1
 fi
 
 echo "Verificando os arquivos do projeto..."
 ls -la
 
-cd "$HOME/low-latency"
+cd "$BASE_DIR"
 echo "Iniciando instalação do Python"
 
 echo "Baixando os arquivos do script Python"
@@ -79,21 +84,31 @@ else
     git clone "https://github.com/LowLatencyOrg/ETL-lowlatency.git"
 fi
 
-cd "$HOME/low-latency/ETL-lowlatency"
+cd "$BASE_DIR/ETL-lowlatency"
 echo "Criando o Dockerfile..."
 
 cat > Dockerfile <<'EOF'
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt /app/requirements.txt]
+COPY requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . /app
 CMD ["python", "main.py"]
 EOF
 
-cho "Construindo a imagem Docker..."
+echo "Construindo a imagem Docker..."
 
 echo "Criando e iniciando o container..."
+
+cd "$HOME/Assistente-java-python" || exit 1
+sudo env BASE_DIR="$BASE_DIR" docker compose \
+    -f dockerCompose-python.yaml \
+    up -d --build
+
+if [ $? -ne 0 ]; then
+    echo "Erro ao iniciar a API."
+    exit 1
+fi
 
 if [ $? -eq 0 ]; then
     echo "Client executado com sucesso!"

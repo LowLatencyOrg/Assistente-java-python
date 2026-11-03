@@ -1,9 +1,13 @@
 services:
   java:
     build:
-      context: ./captura-rede-java
+      context: ${BASE_DIR}/captura-rede-java
       dockerfile: Dockerfile
     container_name: lowlatency-java
     restart: unless-stopped
     networks:
       - lowlatency-net
+
+networks:
+  lowlatency-net:
+    external: true
