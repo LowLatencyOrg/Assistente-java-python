@@ -90,10 +90,10 @@ echo "Criando o Dockerfile..."
 cat > Dockerfile <<'EOF'
 FROM python:3.12-slim
 WORKDIR /app
-COPY requirements.txt /app/requirements.txt
+COPY ./requirements.txt /app/requirements.txt
 RUN pip install --no-cache-dir -r requirements.txt
 COPY . /app
-CMD ["python", "main.py"]
+CMD ["python", "script-captura.py"]
 EOF
 
 echo "Construindo a imagem Docker..."
