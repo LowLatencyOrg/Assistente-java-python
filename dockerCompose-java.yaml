@@ -5,6 +5,8 @@ services:
       dockerfile: Dockerfile
     container_name: lowlatency-java
     restart: unless-stopped
+    environment:
+      - SLACK_WEBHOOK_URL=${SLACK_WEBHOOK_URL}
     networks:
       - lowlatency-net
 

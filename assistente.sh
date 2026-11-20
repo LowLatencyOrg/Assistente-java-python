@@ -1,6 +1,7 @@
 #!/bin/bash
 
 BASE_DIR="$HOME/low-latency"
+read -r -p "Digite a URL do Webhook do Slack: " SLACK_WEBHOOK_URL
 echo "Iniciando configuração do ambiente"
 
 echo "Atualizando pacotes..."
@@ -48,19 +49,18 @@ fi
 
 cd "$BASE_DIR/captura-rede-java"          
 echo "Criando o Dockerfile..."
-
 cat > Dockerfile <<'EOF'
-FROM eclipse-temurin:21-jre
+FROM eclipse-temurin:25-jre
 WORKDIR /app
 COPY java-rede-1.0.jar /app/java-rede-1.0.jar
-CMD ["java", "-jar", "/app/java-rede-1.0.jar"]
+CMD ["java", "--enable-native-access=ALL-UNNAMED", "-jar", "/app/java-rede-1.0.jar"]
 EOF
 
 echo "Construindo a imagem Docker..."
 
 echo "Criando e iniciando o container..."
 cd "$HOME/Assistente-java-python" || exit 1
-sudo env BASE_DIR="$BASE_DIR" docker compose \
+sudo env BASE_DIR="$BASE_DIR" SLACK_WEBHOOK_URL="$SLACK_WEBHOOK_URL" docker compose \
     -f dockerCompose-java.yaml \
     up -d --build
 
@@ -86,12 +86,11 @@ fi
 
 cd "$BASE_DIR/ETL-lowlatency"
 echo "Criando o Dockerfile..."
-
 cat > Dockerfile <<'EOF'
 FROM python:3.12-slim
 WORKDIR /app
 COPY ./requirements.txt /app/requirements.txt
-RUN pip install --no-cache-dir -r requirements.txt
+RUN pip install --no-cache-dir -r requirements.txt requests
 COPY . /app
 CMD ["python", "script-captura.py"]
 EOF
@@ -101,7 +100,7 @@ echo "Construindo a imagem Docker..."
 echo "Criando e iniciando o container..."
 
 cd "$HOME/Assistente-java-python" || exit 1
-sudo env BASE_DIR="$BASE_DIR" docker compose \
+sudo env BASE_DIR="$BASE_DIR" SLACK_WEBHOOK_URL="$SLACK_WEBHOOK_URL" docker compose \
     -f dockerCompose-python.yaml \
     up -d --build
 
