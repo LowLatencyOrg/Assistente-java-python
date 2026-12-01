@@ -60,8 +60,47 @@ python_script="$python_repo/script-python-kajio.py"
 [[ -f "$java_client/pom.xml" && -d "$java_client/src" ]] || falhar "Cliente Java ausente em $java_client"
 [[ -f "$python_script" && -f "$python_repo/requirements.txt" ]] || falhar "Coletor Python ou requirements.txt ausente em $python_repo"
 
-JAVA_CONFIG=${JAVA_CONFIG:-"$java_client/config/application.properties"}
-[[ -f "$JAVA_CONFIG" && -r "$JAVA_CONFIG" ]] || falhar "Configure $JAVA_CONFIG ou informe JAVA_CONFIG com o caminho do application.properties."
+if [[ -z ${JAVA_CONFIG:-} ]]; then
+    JAVA_CONFIG="$java_client/config/application.properties"
+    if [[ ! -e "$JAVA_CONFIG" && ! -L "$JAVA_CONFIG" ]]; then
+        mkdir -p -- "${JAVA_CONFIG%/*}"
+        (
+            umask 077
+            set -o noclobber
+            cat > "$JAVA_CONFIG" <<'PROPERTIES'
+# Use a URL JDBC completa, por exemplo jdbc:mysql://servidor:3306/banco
+db.url=PREENCHER
+db.user=PREENCHER
+db.password=PREENCHER
+
+# Use os IDs cadastrados no MySQL e o nome da interface do host (ip -br link).
+monitor.server-id=PREENCHER
+monitor.component-id=PREENCHER
+monitor.interface=PREENCHER
+monitor.interval-seconds=3
+monitor.threshold-refresh-seconds=300
+
+alert.id.normal=PREENCHER
+alert.id.warning=PREENCHER
+alert.id.critical=PREENCHER
+
+metric.bytes-sent.id=PREENCHER
+metric.bytes-sent.unit-id=PREENCHER
+metric.bytes-received.id=PREENCHER
+metric.bytes-received.unit-id=PREENCHER
+metric.dropped-packets.id=PREENCHER
+metric.dropped-packets.unit-id=PREENCHER
+metric.error-packets.id=PREENCHER
+metric.error-packets.unit-id=PREENCHER
+PROPERTIES
+        )
+        falhar "Modelo criado em $JAVA_CONFIG. Preencha os campos e execute este assistente novamente."
+    fi
+fi
+[[ -f "$JAVA_CONFIG" && -r "$JAVA_CONFIG" ]] || falhar "Arquivo de configuração Java ausente ou sem leitura: $JAVA_CONFIG"
+if grep -Eq '^[[:space:]]*(db|monitor|alert|metric)\.[^=]*=[[:space:]]*PREENCHER[[:space:]]*$' "$JAVA_CONFIG"; then
+    falhar "Substitua os campos PREENCHER em $JAVA_CONFIG e execute este assistente novamente."
+fi
 export JAVA_CONFIG
 JAVA_CONFIG=$(realpath -- "$JAVA_CONFIG")
 
