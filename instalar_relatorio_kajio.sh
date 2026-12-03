@@ -8,9 +8,6 @@ RELATORIO_DIR="$REPO_DIR/relatorio-kajio"
 IMAGEM="lowlatency-relatorio-kajio:local"
 REDE="lowlatency-net"
 
-# Credenciais existentes: nenhuma pergunta interativa sobre Slack ou MySQL.
-ENV_FILE="${RELATORIO_ENV_FILE:-$BASE_DIR/relatorio-kajio.env}"
-
 falhar() { echo "Erro: $*" >&2; exit 1; }
 trap 'echo "Falha na linha $LINENO (código $?)." >&2' ERR
 
@@ -63,12 +60,6 @@ else
     falhar "Arquivo de requirements não encontrado em relatorio-kajio."
 fi
 
-# Aceita também um .env local já existente, se nenhum caminho foi informado.
-if [[ ! -f "$ENV_FILE" && -z "${RELATORIO_ENV_FILE:-}" && -f "$RELATORIO_DIR/.env" ]]; then
-    ENV_FILE="$RELATORIO_DIR/.env"
-fi
-[[ -r "$ENV_FILE" ]] || falhar "Configure previamente o arquivo $ENV_FILE (consulte o exemplo)."
-
 if ! "${DOCKER[@]}" network inspect "$REDE" >/dev/null 2>&1; then
     echo "Criando rede Docker $REDE..."
     "${DOCKER[@]}" network create "$REDE" >/dev/null
@@ -95,11 +86,11 @@ DOCKERFILE
 echo "Construindo imagem Docker..."
 "${DOCKER[@]}" build -t "$IMAGEM" "$CONTEXTO"
 
+# Usa a configuração do próprio script Python, sem verificar ou passar .env.
 # Sem argumentos, o Python usa o servidor 1. Outros argumentos são repassados.
 echo "Executando relatório e enviando PDF ao Slack..."
 "${DOCKER[@]}" run --rm \
     --network "$REDE" \
-    --env-file "$ENV_FILE" \
     --add-host=host.docker.internal:host-gateway \
     "$IMAGEM" "$@"
 
